@@ -1,0 +1,13 @@
+{
+  "name": "גלגלי הבירה – אופני הבירה",
+  "short_name": "גלגלי הבירה",
+  "description": "משחק השיגור של אופני הבירה, ירושלים",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#cfe9ec",
+  "theme_color": "#2b5672",
+  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

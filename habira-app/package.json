@@ -1,0 +1,18 @@
+{
+  "name": "habira-rush-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android wrapper for גלגלי הבירה (Habira Bike promo game)",
+  "scripts": {
+    "sync-web": "rm -rf www && cp -R ../habira-rush www && rm -f www/README.md",
+    "sync": "npm run sync-web && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
+}

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2b5672">
+  <meta name="description" content="גלגלי הבירה – משחק השיגור של אופני הבירה, ירושלים. שגרו גלגלים, הביסו את החלודונים וזכו בהטבה!">
+  <title>גלגלי הבירה | אופני הבירה</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game" aria-label="מגרש המשחק"></canvas>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-info">
+      <div id="hud-level" class="hud-level"></div>
+      <div class="hud-score"><span id="hud-score">0</span></div>
+    </div>
+    <div class="hud-buttons">
+      <button class="icon-btn" id="btn-pause" aria-label="השהיה">II</button>
+      <button class="icon-btn" id="btn-restart" aria-label="התחלה מחדש">↻</button>
+      <button class="icon-btn" id="btn-mute" aria-label="שמע">♪</button>
+    </div>
+    <div id="hud-tip" class="hud-tip"></div>
+  </div>
+
+  <!-- Title screen -->
+  <section id="screen-title" class="screen">
+    <div class="panel title-panel">
+      <div class="brand-mark" id="brand-mark"></div>
+      <h1 class="game-title">גלגלי הבירה</h1>
+      <p class="story">החלודונים פלשו לירושלים ומקלקלים לכולם את האופניים!<br>שגרו את הגלגלים של <b>אופני הבירה</b> והצילו את הרכיבה.</p>
+      <div class="heroes" id="heroes"></div>
+      <div class="row">
+        <button class="btn primary big" id="btn-play">שחקו</button>
+      </div>
+      <div class="row small-links">
+        <a id="link-site" target="_blank" rel="noopener">לאתר החנות</a> ·
+        <a id="link-call">התקשרו</a> ·
+        <a id="link-waze" target="_blank" rel="noopener">נווטו אלינו</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Level select -->
+  <section id="screen-levels" class="screen hidden">
+    <div class="panel">
+      <h2>בחרו שלב</h2>
+      <div class="level-grid" id="level-grid"></div>
+      <div class="star-total" id="star-total"></div>
+      <div class="row">
+        <button class="btn" id="btn-levels-back">חזרה</button>
+        <button class="btn gold hidden" id="btn-open-reward">ההטבה שלי</button>
+      </div>
+      <div class="promo-strip" id="promo-strip"></div>
+    </div>
+  </section>
+
+  <!-- Result -->
+  <section id="screen-result" class="screen hidden">
+    <div class="panel">
+      <h2 id="result-title"></h2>
+      <div class="stars" id="result-stars"></div>
+      <div class="result-score" id="result-score"></div>
+      <div class="promo-card" id="result-promo"></div>
+      <div class="row">
+        <button class="btn" id="btn-result-menu">שלבים</button>
+        <button class="btn" id="btn-result-retry">שוב</button>
+        <button class="btn gold hidden" id="btn-result-extra">גלגל נוסף במתנה</button>
+        <button class="btn primary hidden" id="btn-result-next">לשלב הבא</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Promo break (rewarded) -->
+  <section id="screen-promo" class="screen hidden">
+    <div class="panel">
+      <div class="promo-label">פרסומת של החברים מאופני הבירה</div>
+      <div class="promo-card big" id="promo-break-card"></div>
+      <div class="row"><button class="btn primary" id="btn-promo-continue" disabled>ממשיכים בעוד <span id="promo-count">4</span></button></div>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section id="screen-pause" class="screen hidden">
+    <div class="panel narrow">
+      <h2>הפסקה</h2>
+      <div class="row column">
+        <button class="btn primary" id="btn-resume">המשך</button>
+        <button class="btn" id="btn-pause-restart">התחלה מחדש</button>
+        <button class="btn" id="btn-pause-menu">שלבים</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Reward / coupon -->
+  <section id="screen-reward" class="screen hidden">
+    <div class="panel coupon">
+      <div class="brand-mark small" id="brand-mark-2"></div>
+      <h2 id="reward-title"></h2>
+      <p id="reward-text"></p>
+      <div class="coupon-code" id="reward-code"></div>
+      <p class="terms" id="reward-terms"></p>
+      <p class="address" id="reward-address"></p>
+      <div class="row">
+        <a class="btn primary" id="reward-call">התקשרו</a>
+        <a class="btn" id="reward-waze" target="_blank" rel="noopener">נווטו לחנות</a>
+        <button class="btn" id="btn-reward-back">חזרה</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="rotate-hint" class="hidden">סובבו את המכשיר לרוחב לחוויה הטובה ביותר ↻</div>
+
+  <script src="vendor/matter.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

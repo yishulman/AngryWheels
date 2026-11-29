@@ -1,0 +1,8 @@
+{
+  "appId": "il.co.habirabike.game",
+  "appName": "גלגלי הבירה",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#cfe9ec"
+  }
+}

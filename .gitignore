@@ -1,0 +1,9 @@
+node_modules/
+habira-app/www/
+habira-app/android/app/build/
+habira-app/android/build/
+habira-app/android/.gradle/
+habira-app/android/local.properties
+*.apk
+*.zip
+.DS_Store

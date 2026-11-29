@@ -40,6 +40,7 @@
       else if (mat === 'steel') { tone(170, 0.4, 'square', 0.1, -60); noise(0.2, 0.2, 1800, 3); }
       else { noise(0.25, 0.35, 700, 1); tone(120, 0.15, 'triangle', 0.15, -40); }
     },
+    blast() { noise(0.6, 0.55, 220, 0.6); noise(0.35, 0.3, 2400, 1); tone(90, 0.5, 'sine', 0.35, -50); },
     pop() { tone(380, 0.2, 'sine', 0.25, 700); noise(0.12, 0.15, 2500, 1); },
     ability() { tone(500, 0.22, 'sawtooth', 0.1, 900); },
     inflate() { noise(0.4, 0.3, 500, 0.5); tone(120, 0.4, 'sine', 0.2, 200); },

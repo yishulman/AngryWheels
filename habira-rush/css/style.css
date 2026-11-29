@@ -55,8 +55,8 @@ h1, h2 { margin: 6px 0 10px; color: var(--brand); }
 .hero b { display: block; color: var(--brand); font-size: 15px; }
 
 /* level select */
-.level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 8px 0; }
-.level-btn { border: none; border-radius: 16px; background: var(--brand); color: #fff; padding: 12px 6px; cursor: pointer; font: 800 26px var(--font); box-shadow: 0 5px 0 #173447; }
+.level-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0; }
+.level-btn { border: none; border-radius: 16px; background: var(--brand); color: #fff; padding: 8px 4px; cursor: pointer; font: 800 26px var(--font); box-shadow: 0 5px 0 #173447; }
 .level-btn small { display: block; font-size: 12px; font-weight: 400; opacity: .9; margin-top: 2px; }
 .level-btn .lstars { font-size: 18px; color: var(--gold); letter-spacing: 2px; }
 .level-btn .lstars .off { color: rgba(255,255,255,.3); }

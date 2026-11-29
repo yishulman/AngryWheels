@@ -4,10 +4,9 @@
   const { Engine, Bodies, Body, Composite, Events, Sleeping } = Matter;
   const CFG = window.HABIRA_CONFIG, B = CFG.brand;
   const HW = window.HabiraWorld, R = window.Render, SFX = window.SFX;
-  const { W, H, G, MATERIALS, WHEELS, WHEEL_BONUS, LEVELS } = HW;
+  const { W, H, G, MATERIALS, WHEELS, WHEEL_BONUS, LEVELS, ANCHOR, MAX_PULL, POWER } = HW;
 
-  const ANCHOR = { x: 250, y: 610 };
-  const MAX_PULL = 140, POWER = 0.155, GRAV_STEP = 0.001 * (1000 / 60) * (1000 / 60);
+  const GRAV_STEP = 0.001 * (1000 / 60) * (1000 / 60);
   const STORE_KEY = 'habiraRush.v1';
 
   const $ = id => document.getElementById(id);
@@ -139,7 +138,9 @@
     S.bodies = built.all; S.gremlins = built.gremlins.slice();
     S.queue = L.wheels.slice(); S.current = null; S.flying = [];
     S.score = 0; S.time = 0; S.particles = []; S.popups = []; S.ending = null; S.paused = false; S.extraUsed = false;
-    Events.on(S.engine, 'collisionStart', onCollision);
+    S.abilityUsed = false; S.shake = 0;
+    rules = window.HabiraRules.createRules(Matter, S, FX);
+    Events.on(S.engine, 'collisionStart', rules.onCollision);
     loadNext();
     $('hud-level').textContent = `שלב ${i + 1} · ${L.name}`;
     updateScore();
@@ -162,70 +163,49 @@
   }
 
   function updateScore() { $('hud-score').textContent = S.score.toLocaleString('en-US'); }
-  function addScore(n, x, y, color, big) {
+  function addScore(n, x, y, color, big) { // used for the spare-wheel bonus
     if (n <= 0) return; S.score += n; updateScore();
     if (x !== undefined) S.popups.push({ text: n.toLocaleString('en-US'), x, y, life: 1.2, color, big });
   }
 
-  /* ---------------- physics rules ---------------- */
-  const vel = b => (Body.getVelocity ? Body.getVelocity(b) : b.velocity);
-  const speed = b => (Body.getSpeed ? Body.getSpeed(b) : b.speed);
-
-  function onCollision(ev) {
-    if (S.time < 1.2) return; // let structures settle
-    for (const pair of ev.pairs) {
-      const a = pair.bodyA.parent || pair.bodyA, b = pair.bodyB.parent || pair.bodyB;
-      const n = pair.collision.normal, va = vel(a), vb = vel(b);
-      const rv = Math.abs((va.x - vb.x) * n.x + (va.y - vb.y) * n.y);
-      if (rv < 1.2) continue;
-      const m = Math.min(a.isStatic ? Infinity : a.mass, b.isStatic ? Infinity : b.mass);
-      const impulse = rv * m;
-      hurt(a, impulse, b); hurt(b, impulse, a);
-      if (impulse > 12) SFX.hit(Math.min(1, impulse / 90));
+  /* ---------------- physics rules (shared with the level solver: js/rules.js) ---------------- */
+  let rules = null;
+  const MAT_COLORS = { wood: ['#c98d4b', '#7a4f24'], glass: ['#e6f7fb', '#8fd0e2'], steel: ['#9aa3ab', '#5b636b'], co2: ['#e85a5a', '#c0c6cc', '#fff'] };
+  const FX = {
+    score(n, x, y, kind) {
+      updateScore();
+      if (x === undefined) return;
+      const color = kind === 'gremlin' || kind === 'boss' ? '#e03939' : '#2b5672';
+      S.popups.push({ text: n.toLocaleString('en-US'), x, y, life: 1.2, color, big: kind === 'boss' });
+    },
+    hit(v) { SFX.hit(v); },
+    destroyed(body) {
+      const h = body.hb, { x, y } = body.position;
+      if (h.kind === 'gremlin') {
+        burst(x, y, ['#d27a3f', '#9b4a1f', '#5e2c10', '#c0c6cc'], 18, 'chunk');
+        S.particles.push({ x, y, vx: 0, vy: 0, life: 0.5, max: 0.5, size: h.r * 2.5, color: '#fff', shape: 'ring', rot: 0 });
+        SFX.pop();
+      } else if (h.kind === 'block') {
+        burst(x, y, MAT_COLORS[h.mat] || ['#999'], 12, h.mat === 'glass' ? 'shard' : 'chunk');
+        if (h.mat !== 'co2') SFX.break(h.mat);
+      }
+    },
+    explode(x, y, r) {
+      burst(x, y, ['#fff', '#ffd27a', '#e85a5a', '#c0c6cc'], 26, 'chunk');
+      S.particles.push({ x, y, vx: 0, vy: 0, life: 0.45, max: 0.45, size: r, color: '#ffffff', shape: 'ring', rot: 0 });
+      S.particles.push({ x, y, vx: 0, vy: 0, life: 0.6, max: 0.6, size: r * 0.7, color: '#ffd27a', shape: 'ring', rot: 0 });
+      S.shake = 0.35;
+      SFX.blast();
+    },
+    ability(type, b) {
+      SFX.ability();
+      const { x, y } = b.position;
+      if (type === 'turbo') burst(x, y, ['#f2b705', '#fff3b0'], 14, 'shard');
+      else if (type === 'triple') burst(x, y, ['#e03939', '#fff'], 10, 'shard');
+      else if (type === 'pump') { SFX.inflate(); S.particles.push({ x, y, vx: 0, vy: 0, life: 0.5, max: 0.5, size: 140, color: '#7cbac2', shape: 'ring', rot: 0 }); }
     }
-  }
-
-  function hurt(body, impulse, other) {
-    const h = body.hb;
-    if (!h || h.dead || !isFinite(h.maxHp)) return;
-    let mult = 1;
-    if (other.hb && other.hb.kind === 'wheel') mult = (WHEELS[other.hb.type].vs[h.mat]) || 1;
-    const dmg = impulse * mult - h.def;
-    if (dmg <= 0) return;
-    h.hp -= dmg;
-    if (h.kind === 'block') addScore(Math.round(Math.min(dmg, h.maxHp) * 4));
-    if (h.hp <= 0) destroy(body);
-  }
-
-  /** Wake every sleeping body. Matter only wakes sleepers on collision, so anything resting on a
-   *  removed body would otherwise float in mid-air. */
-  function wakeAll() {
-    S.bodies.forEach(b => { if (!b.isStatic && b.isSleeping && !(b.hb && b.hb.dead)) Sleeping.set(b, false); });
-  }
-
-  function removeBody(body) {
-    Composite.remove(S.engine.world, body);
-    wakeAll();
-  }
-
-  function destroy(body) {
-    const h = body.hb; if (h.dead) return; h.dead = true;
-    removeBody(body);
-    const { x, y } = body.position;
-    if (h.kind === 'gremlin') {
-      S.gremlins = S.gremlins.filter(g => g !== body);
-      burst(x, y, ['#d27a3f', '#9b4a1f', '#5e2c10', '#c0c6cc'], 18, 'chunk');
-      S.particles.push({ x, y, vx: 0, vy: 0, life: 0.5, max: 0.5, size: h.r * 2.5, color: '#fff', shape: 'ring', rot: 0 });
-      addScore(h.score, x, y - 30, '#e03939', h.boss);
-      SFX.pop();
-    } else if (h.kind === 'block') {
-      const colors = { wood: ['#c98d4b', '#7a4f24'], glass: ['#e6f7fb', '#8fd0e2'], steel: ['#9aa3ab', '#5b636b'] }[h.mat];
-      burst(x, y, colors, 12, h.mat === 'glass' ? 'shard' : 'chunk');
-      addScore(h.score, x, y - 10, '#2b5672');
-      SFX.break(h.mat);
-    }
-  }
-
+  };
+  
   function burst(x, y, colors, n, shape) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 6;
@@ -235,55 +215,17 @@
   }
 
   /* ---------------- launching & abilities ---------------- */
-  function makeWheel(type, x, y, r) {
-    const def = WHEELS[type];
-    const b = Bodies.circle(x, y, r || def.r, { density: def.density, friction: 0.6, frictionAir: 0, restitution: 0.3, label: 'wheel' });
-    b.hb = { kind: 'wheel', type, r: r || def.r, hp: Infinity, maxHp: Infinity };
-    Composite.add(S.engine.world, b);
-    return b;
-  }
-
   function launch(pos) {
-    const v = { x: (ANCHOR.x - pos.x) * POWER, y: (ANCHOR.y - pos.y) * POWER };
-    if (Math.hypot(v.x, v.y) < 2.5) { S.phase = 'aim'; return; } // too weak – treat as cancel
-    const b = makeWheel(S.current, pos.x, pos.y);
-    Body.setVelocity(b, v); Body.setAngularVelocity(b, -0.25);
-    S.flying = [b]; S.phase = 'flying'; S.flyTime = 0; S.slowTime = 0;
+    if (!rules.launch(S.current, pos)) { S.phase = 'aim'; return; } // too weak – treat as cancel
+    S.phase = 'flying'; S.flyTime = 0; S.slowTime = 0;
     SFX.launch();
     if (S.current !== 'classic') tip('הקישו על המסך באוויר להפעלת הכוח!', 1800);
     track('launch', { level: S.level + 1, wheel: S.current });
   }
 
   function ability() {
-    const b = S.flying[0];
-    if (!b || S.abilityUsed || S.phase !== 'flying' || b.hb.removed) return;
-    const type = b.hb.type; if (type === 'classic') return;
-    S.abilityUsed = true; SFX.ability();
-    const v = vel(b);
-    if (type === 'turbo') {
-      const sp = Math.hypot(v.x, v.y) || 1, ns = Math.min(32, sp * 2.1 + 4);
-      Body.setVelocity(b, { x: v.x / sp * ns, y: v.y / sp * ns });
-      burst(b.position.x, b.position.y, ['#f2b705', '#fff3b0'], 14, 'shard');
-    } else if (type === 'triple') {
-      const { x, y } = b.position;
-      removeBody(b); b.hb.removed = true;
-      const ang = Math.atan2(v.y, v.x), sp = Math.hypot(v.x, v.y);
-      S.flying = [-0.2, 0, 0.2].map(off => {
-        const nb = makeWheel('triple', x, y + off * 40, 15);
-        Body.setVelocity(nb, { x: Math.cos(ang + off) * sp, y: Math.sin(ang + off) * sp });
-        return nb;
-      });
-      burst(x, y, ['#e03939', '#fff'], 10, 'shard');
-    } else if (type === 'pump') {
-      Body.scale(b, 1.9, 1.9); b.hb.r *= 1.9; SFX.inflate();
-      // the inflation shoves nearby things
-      S.bodies.forEach(o => {
-        if (o === b || o.isStatic || (o.hb && o.hb.dead)) return;
-        const dx = o.position.x - b.position.x, dy = o.position.y - b.position.y, d = Math.hypot(dx, dy);
-        if (d < 170 && d > 0) { const f = (1 - d / 170) * 9; Sleeping.set(o, false); Body.setVelocity(o, { x: vel(o).x + dx / d * f, y: vel(o).y + dy / d * f }); }
-      });
-      S.particles.push({ x: b.position.x, y: b.position.y, vx: 0, vy: 0, life: 0.5, max: 0.5, size: 140, color: '#7cbac2', shape: 'ring', rot: 0 });
-    }
+    if (S.phase !== 'flying') return;
+    rules.ability();
   }
 
   function trajectory(pos) {
@@ -329,15 +271,8 @@
     Engine.update(S.engine, 1000 / 120); Engine.update(S.engine, 1000 / 120);
     S.time += dt;
 
-    // out of bounds
-    S.bodies.concat(S.flying).forEach(b => {
-      if (!b.hb || b.hb.dead || b.hb.removed || b.isStatic) return;
-      const { x, y } = b.position;
-      if (y > H + 300 || x < -500 || x > W + 500) {
-        if (b.hb.kind === 'wheel') { removeBody(b); b.hb.removed = true; }
-        else destroy(b);
-      }
-    });
+    rules.cleanupOutOfBounds();
+    if (S.shake > 0) S.shake -= dt;
 
     // particles & popups
     S.particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.life -= dt; p.rot += p.vr || 0; });
@@ -348,19 +283,17 @@
     // turn flow
     if (S.phase === 'flying') {
       S.flyTime += dt;
-      const active = S.flying.filter(b => !b.hb.removed);
-      const slow = active.every(b => speed(b) < 0.35 || b.isSleeping);
-      S.slowTime = slow ? S.slowTime + dt : 0;
-      if (!active.length || S.slowTime > 0.7 || S.flyTime > 9) { S.phase = 'settle'; S.settleTime = 0; }
+      S.slowTime = rules.flyingSlow() ? S.slowTime + dt : 0;
+      if (!rules.flyingActive().length || S.slowTime > 0.7 || S.flyTime > 9) { S.phase = 'settle'; S.settleTime = 0; }
     } else if (S.phase === 'settle') {
       S.settleTime += dt;
-      if (worldQuiet() || S.settleTime > 2.5) {
-        S.flying.forEach(b => { if (!b.hb.removed) { burst(b.position.x, b.position.y, ['#ddd', '#fff'], 8, 'chunk'); removeBody(b); b.hb.removed = true; } });
+      if (rules.worldQuiet() || S.settleTime > 2.5) {
+        rules.removeFlying(b => burst(b.position.x, b.position.y, ['#ddd', '#fff'], 8, 'chunk'));
         if (!S.ending) loadNext();
       }
     } else if (S.phase === 'out') {
       S.outTime += dt;
-      if (!S.ending && S.gremlins.length && (worldQuiet() || S.outTime > 3)) { S.ending = { win: false, t: 0 }; }
+      if (!S.ending && S.gremlins.length && (rules.worldQuiet() || S.outTime > 3)) { S.ending = { win: false, t: 0 }; }
     }
 
     if (!S.ending && S.gremlins.length === 0 && S.time > 1.3) S.ending = { win: true, t: 0, bonusGiven: false };
@@ -376,10 +309,6 @@
       if (S.ending.win && S.ending.bonusGiven && S.ending.t > 1.0 + S.ending.bonusWait) { finish(true); return; }
       if (!S.ending.win && S.ending.t > 1.2) { finish(false); return; }
     }
-  }
-
-  function worldQuiet() {
-    return S.bodies.every(b => b.isStatic || !b.hb || b.hb.dead || b.isSleeping || speed(b) < 0.25);
   }
 
   function finish(win) {
@@ -413,14 +342,15 @@
     const t = now / 1000;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     R.drawSky(ctx, cw, ch);
-    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY);
+    const sh = S.shake > 0 ? S.shake * 22 : 0, sx = (Math.random() - .5) * sh, sy = (Math.random() - .5) * sh;
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (offX + sx), dpr * (offY + sy));
     const v = view();
     R.drawWorldBack(ctx, v, t);
     if (!S.engine) { R.drawForkBack(ctx, ANCHOR); R.drawForkFront(ctx, ANCHOR); return; }
 
     // queue of upcoming wheels behind the fork
     const upcoming = S.queue.slice(0, 6);
-    upcoming.forEach((w, i) => R.drawWheel(ctx, w, 190 - i * 46, G - WHEELS[w].r, 0));
+    upcoming.forEach((w, i) => R.drawWheel(ctx, w, 185 - i * 50, G - WHEELS[w].r, WHEELS[w].r, 0));
 
     R.drawForkBack(ctx, ANCHOR);
 

@@ -17,7 +17,7 @@ Hosting: upload the folder to any static host (Netlify, Cloudflare Pages, GitHub
 |---|---|
 | `brand.*` | Name, slogan, phone, address, website, Waze link, optional `logoUrl` |
 | `promos[]` | Promo cards shown on the level-select, result and "extra wheel" screens. CTA types: `call`, `site`, `waze`, `url` |
-| `reward.*` | Coupon unlocked after `starsRequired` stars. **The benefit text and code are placeholders. Set the real offer before you publish.** |
+| `reward.*` | Coupon unlocked after `starsRequired` stars (default 24 of 36). **The benefit text and code are placeholders. Set the real offer before you publish.** |
 | `onEvent` | Analytics hook. Events are also pushed to `window.dataLayer` (GTM) as `habira_*` |
 
 Events tracked: `play`, `level_start`, `launch`, `level_complete`, `level_fail`, `promo_impression`, `promo_click`, `rewarded_promo_start`, `rewarded_promo_complete`, `reward_view`.
@@ -35,8 +35,10 @@ Events tracked: `play`, `level_start`, `launch`, `level_complete`, `level_fail`,
   - **Turbo**: electric boost. Strong against wood.
   - **Triple**: splits into three. Strong against glass.
   - **Pumpy**: inflates to a huge size. Strong against steel.
+- Red **CO₂ cartridges** (tyre-inflator cartridges) burst when hit. They damage and push everything nearby and can set off other cartridges in a chain reaction.
 - Defeat every rust gremlin (החלודונים). Each unused wheel adds 10,000 points. You get 1 to 3 stars per level.
-- There are 6 levels. Each one unlocks after you finish the one before.
+- There are 12 levels. Each one unlocks after you finish the one before.
+- **Every level can be won with a single wheel.** A headless solver that uses the game's own rules (`js/rules.js`) checks this.
 
 ## Code layout
 ```
@@ -44,6 +46,7 @@ index.html            screens and HUD (Hebrew, RTL)
 css/style.css         UI styling in the brand colours (#2b5672, #7cbac2, #e03939)
 js/config.js          brand and promotion settings (edit this file)
 js/world.js           materials, wheels, levels and level builder (also runs headless in Node)
+js/rules.js           damage, explosions, abilities and launching, shared with the headless solver
 js/render.js          all art, drawn in code
 js/audio.js           WebAudio sound effects, no audio files
 js/game.js            game loop, input, damage rules, scoring, screens and promos

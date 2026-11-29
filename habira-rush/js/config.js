@@ -30,9 +30,9 @@ window.HABIRA_CONFIG = {
     { title: 'תחזוקה שוטפת', text: 'שומרים על הכלי, מונעים תקלות עתידיות ומשדרגים. שירות מהיר ומסור.', cta: { label: 'התקשרו עכשיו', type: 'call' }, icon: 'gear' }
   ],
 
-  // Reward unlocked after earning enough stars (max stars = 3 x number of levels = 18).
+  // Reward unlocked after earning enough stars (max stars = 3 x number of levels = 36).
   reward: {
-    starsRequired: 12,
+    starsRequired: 24,
     title: 'הטבה מיוחדת לשחקני גלגלי הבירה',      // PLACEHOLDER – set the real benefit
     text: 'הציגו את המסך הזה בחנות וקבלו הטבה מיוחדת!', // PLACEHOLDER – e.g. "10% הנחה על אביזרים"
     code: 'HABIRA-GAME',                            // PLACEHOLDER code

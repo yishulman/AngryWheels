@@ -249,6 +249,16 @@
       ctx.strokeStyle = '#4f575f'; ctx.lineWidth = 2.5; ctx.strokeRect(x + 1, y + 1, w - 2, hh - 2);
       ctx.fillStyle = '#4f575f';
       [[x + 5, y + 5], [x + w - 5, y + 5], [x + 5, y + hh - 5], [x + w - 5, y + hh - 5]].forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, 2.2, 0, 7); ctx.fill(); });
+    } else if (h.mat === 'co2') { // CO2 tyre-inflator cartridge
+      const gr = ctx.createLinearGradient(x, 0, x + w, 0);
+      gr.addColorStop(0, '#8e1f1f'); gr.addColorStop(0.35, '#e85a5a'); gr.addColorStop(1, '#8e1f1f');
+      ctx.fillStyle = gr; rr(ctx, x, y + 8, w, hh - 8, w / 2.2); ctx.fill();
+      ctx.fillStyle = '#c0c6cc'; ctx.fillRect(x + w * 0.3, y, w * 0.4, 10);           // neck
+      ctx.fillStyle = '#e8ecef'; ctx.fillRect(x + w * 0.2, y + 8, w * 0.6, 4);        // collar
+      ctx.save(); ctx.translate(0, y + hh * 0.62); ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#fff'; ctx.font = '800 15px Rubik, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = '#7a1414'; ctx.strokeText('CO₂', 0, 1); ctx.fillText('CO₂', 0, 1); ctx.restore();
+      ctx.strokeStyle = '#5e1414'; ctx.lineWidth = 1.5; rr(ctx, x, y + 8, w, hh - 8, w / 2.2); ctx.stroke();
     } else { // stone hill
       ctx.fillStyle = '#cdb98f'; ctx.fillRect(x, y, w, hh);
       ctx.strokeStyle = 'rgba(120,95,60,.45)'; ctx.lineWidth = 2;

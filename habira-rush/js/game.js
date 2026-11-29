@@ -23,7 +23,7 @@
   /* ---------------- persistence & analytics ---------------- */
   function load() {
     try { const p = JSON.parse(localStorage.getItem(STORE_KEY)); if (p && Array.isArray(p.stars)) return p; } catch (e) { }
-    return { stars: LEVELS.map(() => 0), best: LEVELS.map(() => 0), muted: false };
+    return { stars: LEVELS.map(() => 0), best: LEVELS.map(() => 0), muted: false, music: true };
   }
   function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S.progress)); } catch (e) { } }
   function track(name, data = {}) {
@@ -51,6 +51,7 @@
   const screens = ['title', 'levels', 'result', 'promo', 'pause', 'reward'];
   function show(name) {
     screens.forEach(s => $('screen-' + s).classList.toggle('hidden', s !== name));
+    SFX.duck(name === 'promo' || name === 'reward');
     $('hud').classList.toggle('hidden', !(name === 'play' || name === 'pause'));
     S.screen = name;
   }
@@ -248,7 +249,11 @@
   });
   canvas.addEventListener('pointermove', e => {
     if (S.phase !== 'drag' || e.pointerId !== pointerId) return;
+    const prev = S.drag;
     S.drag = clampPull(toWorld(e.clientX, e.clientY));
+    // chain ratchet click every ~12px of pull change
+    const d0 = Math.hypot(prev.x - ANCHOR.x, prev.y - ANCHOR.y), d1 = Math.hypot(S.drag.x - ANCHOR.x, S.drag.y - ANCHOR.y);
+    if (Math.floor(d0 / 12) !== Math.floor(d1 / 12)) SFX.tick();
   });
   const release = e => {
     if (S.phase !== 'drag' || e.pointerId !== pointerId) return;
@@ -399,6 +404,13 @@
   bind('btn-restart', () => startLevel(S.level));
   bind('btn-pause-restart', () => startLevel(S.level));
   bind('btn-pause-menu', () => { S.engine = null; buildLevels(); show('levels'); });
+  function applyMusic(on) {
+    SFX.setMusic(on); S.progress.music = on; save();
+    $('btn-music').classList.toggle('muted', !on);
+    $('btn-title-music').textContent = on ? '♫ מוזיקה: פועלת' : '♫ מוזיקה: כבויה';
+  }
+  bind('btn-music', () => applyMusic(!SFX.isMusicOn()));
+  bind('btn-title-music', () => applyMusic(!SFX.isMusicOn()));
   bind('btn-mute', () => { const m = !SFX.isMuted(); SFX.setMuted(m); $('btn-mute').classList.toggle('muted', m); S.progress.muted = m; save(); });
   bind('btn-result-menu', () => { if (S.justUnlockedReward) { S.justUnlockedReward = false; showReward(); return; } buildLevels(); show('levels'); });
   bind('btn-result-retry', () => startLevel(S.level));
@@ -424,6 +436,9 @@
 
   /* ---------------- boot ---------------- */
   if (S.progress.muted) { SFX.setMuted(true); $('btn-mute').classList.add('muted'); }
+  if (S.progress.music === false) applyMusic(false);
+  // browsers only allow audio after a user gesture: start the music on the first tap anywhere
+  document.addEventListener('pointerdown', () => SFX.unlock(), { once: true });
   resize(); buildTitle(); show('title');
   requestAnimationFrame(loop);
 

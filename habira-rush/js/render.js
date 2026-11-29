@@ -128,15 +128,47 @@
     ctx.beginPath(); ctx.moveTo(A.x - 2, A.y + 80); ctx.quadraticCurveTo(A.x - 24, A.y + 40, A.x - 22, A.y - 8); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(A.x - 5, G - 10); ctx.lineTo(A.x - 5, A.y + 90); ctx.stroke();
-    ctx.fillStyle = '#c0c6cc';
-    ctx.beginPath(); ctx.arc(A.x - 22, A.y - 8, 6, 0, Math.PI * 2); ctx.arc(A.x + 22, A.y - 8, 6, 0, Math.PI * 2); ctx.fill();
+    sprocket(ctx, A.x - 22, A.y - 8, 9);
+    sprocket(ctx, A.x + 22, A.y - 8, 9);
   };
+
+  /** small chainring on each fork tip */
+  function sprocket(ctx, x, y, r) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = '#aeb5bc';
+    for (let i = 0; i < 10; i++) { ctx.save(); ctx.rotate(i / 10 * Math.PI * 2); ctx.fillRect(-1.6, -r - 2.5, 3.2, 4); ctx.restore(); }
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#6b737b'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#2b5672'; ctx.beginPath(); ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  /** bicycle chain from (x1,y1) to (x2,y2): alternating outer/inner plates with roller pins */
+  function drawChain(ctx, x1, y1, x2, y2, front) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+    if (len < 2) return;
+    const n = Math.max(2, Math.round(len / 10)), step = len / n;
+    ctx.save(); ctx.translate(x1, y1); ctx.rotate(Math.atan2(dy, dx));
+    // shadow for depth
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; rr(ctx, -2, -3, len + 4, 9, 4); ctx.fill();
+    for (let i = 0; i < n; i++) {
+      const x = i * step, outer = i % 2 === 0, hh = outer ? 9 : 7;
+      ctx.fillStyle = outer ? (front ? '#454b51' : '#363b40') : (front ? '#79818a' : '#5c636a');
+      rr(ctx, x - 1.5, -hh / 2, step + 3, hh, hh / 2); ctx.fill();
+      if (outer) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 1, -hh / 2 + 1, step - 2, 1.5); }
+    }
+    for (let i = 0; i <= n; i++) {
+      ctx.fillStyle = front ? '#d3d8dc' : '#a3aab1';
+      ctx.beginPath(); ctx.arc(i * step, 0, 2.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4a5056'; ctx.beginPath(); ctx.arc(i * step, 0, 0.9, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  R.drawChain = drawChain;
+  /** the launcher "band" is a bicycle chain running from each fork tip to the wheel */
   R.drawBand = function (ctx, A, p, front) {
-    ctx.strokeStyle = '#222'; ctx.lineWidth = front ? 8 : 7; ctx.lineCap = 'round';
-    ctx.beginPath();
-    if (front) { ctx.moveTo(A.x - 22, A.y - 8); ctx.lineTo(p.x, p.y); }
-    else { ctx.moveTo(A.x + 22, A.y - 8); ctx.lineTo(p.x, p.y); }
-    ctx.stroke();
+    if (front) drawChain(ctx, A.x - 22, A.y - 8, p.x - 6, p.y, true);
+    else drawChain(ctx, A.x + 22, A.y - 8, p.x + 6, p.y, false);
   };
 
   /* ---------------- wheels (heroes) ---------------- */

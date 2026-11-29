@@ -22,6 +22,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
+        with:
+          # The default list includes the removed 'tools' package, which makes sdkmanager fail.
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - name: Install and sync web assets
         run: |
           npm ci
